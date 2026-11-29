@@ -16,7 +16,7 @@ Built for Scaler × Flow *Build for Bharat*. The full product brief is in [PROMP
 
 ## Try it
 
-**Live link:** _add after deploying_. Open it in Chrome on an Android phone. Nothing needs to be installed and no key is needed.
+**Live link:** https://kahani-saathi.vercel.app. Open it in Chrome on an Android phone. Nothing needs to be installed and no key is needed.
 
 **Run it from GitHub, still with no keys:**
 

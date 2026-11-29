@@ -9,7 +9,7 @@ let voiceQuotaUntil = 0;
 
 // A keyless clone forwards story requests to this deployment, so the repo works out of the
 // box with no secret keys. Override with STORY_SERVER_URL, or set it to "off".
-export const DEFAULT_STORY_SERVER = '';
+export const DEFAULT_STORY_SERVER = 'https://kahani-saathi.vercel.app';
 
 function storyServer() {
   const v = (process.env.STORY_SERVER_URL || DEFAULT_STORY_SERVER).trim();
