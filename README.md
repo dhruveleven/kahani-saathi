@@ -7,16 +7,18 @@ Built for Scaler × Flow *Build for Bharat*. The full product brief is in [PROMP
 
 | Part | What does it | Key needed? |
 |---|---|---|
-| Speech → text | The browser's speech recognition (Google's recognizer in Chrome on Android) | No |
+| Speech → text | The browser's speech recognition (Google's recognizer in Chrome on Android, Apple's dictation in Safari on iPhone) | No |
 | Story writing | **Google Gemini** (`gemini-3.5-flash-lite`), on the server, following the tone and safety rules in [server/story.js](server/story.js) | Only on the live server |
 | Shishupaal's voice | **Gemini TTS** (`gemini-3.8-flash-lite-tts`, voice Sulafat), streamed from the server so he starts talking in about a second. The phone's own voice (hi-IN, en-IN) takes over if it fails. | Only on the live server (same Gemini key) |
 | Saved stories | IndexedDB on the device. The only personal detail stored is the child's first name. | No |
 
 **Every story is written fresh by Gemini.** There are no pre-written stories or templates.
 
+**The child is the author.** Shishupaal never decides names, looks, places or how a problem gets solved. He asks the child, then turns their answer into the next part of the story.
+
 ## Try it
 
-**Live link:** https://kahani-saathi.vercel.app. Open it in Chrome on an Android phone. Nothing needs to be installed and no key is needed.
+**Live link:** https://kahani-saathi.vercel.app. Open it in Chrome on an Android phone or in Safari on an iPhone. Nothing needs to be installed and no key is needed.
 
 **Run it from GitHub, still with no keys:**
 
@@ -54,19 +56,25 @@ The microphone only works on `https://` or `localhost`. Pick one:
 
 1. Shishupaal says hello in the parent's chosen language: *"नमस्ते Aarav! आज किसकी कहानी बनाएँ?"*
 2. The child taps the big mic and says an idea, e.g. "ek elephant tha jo fly karna chahta tha".
-3. Gemini writes the story in 4 parts. After each of the first 3, Shishupaal asks one open question, and the child's answer shapes the next part. Part 2 teaches one new word and asks the child to use it ("तुम कब उदास होते हो?").
-4. A happy ending, then *"कहानी में सबसे अच्छा क्या लगा?"* and *"यह कहानी Aarav और शिशुपाल ने मिलके बनाई!"*
-5. The story is saved under 📚. On phones that allow it, the child's recorded voice is saved too and plays in the replay.
+3. Gemini writes the story in 5 short parts (2–3 sentences each). After each of the first 4, Shishupaal asks one open question, and the child's answer becomes the main thing that happens next. The questions vary: what happens next, what something looks or sounds like, a name for the hero, how someone feels, how to solve the problem, "what would you do?". Part 2 teaches one new word and asks the child to use it ("तुम कब उदास होते हो?").
+4. The story stays on track: the hero and their wish from the child's first idea stay the same, and a surprising answer is folded into that goal instead of starting a new story. The ending adds nothing new and shows the wish coming true through the child's ideas.
+5. A happy ending, then *"कहानी में सबसे अच्छा क्या लगा?"* and *"यह कहानी Aarav और शिशुपाल ने मिलके बनाई!"*
+6. The story is saved under 📚. On phones that allow it, the child's recorded voice is saved too and plays in the replay.
 
 ## Noise, accents and mixed languages
 
 - **Push-to-talk.** Listening stops after 2 s of silence and never runs longer than 15 s. Recognition restarts quietly when Android cuts it at a pause, so a child who stops mid-sentence isn't cut off. Phrases Android repeats are merged ([public/js/asr.js](public/js/asr.js)).
 - **Noise check.** Each turn starts by measuring the room for 350 ms. If it is loud, the ring turns orange and Shishupaal says *"थोड़ा पास आके बोलो!"*
+- **iPhone.** Safari's dictation needs the mic to itself, so on iPhone and iPad the noise check and the child-voice recording are skipped and dictation starts straight from the tap.
 - **Unclear answers.** An empty or low-confidence answer never shows an error. Shishupaal re-asks kindly the first time, offers 2–3 spoken choices the second time (*"हाथी, शेर या बंदर? बोलो!"*), and picks one himself the third time.
 - **Mixed languages are normal.** Gemini gets the raw transcript and is told it comes from a small child in a noisy room. It works out what the child meant (including English words spelled in Devanagari) and replies in whatever language the child mostly used.
 - **Safety.** No violence, fear, romance, brands or real people. Scary ideas are flagged on the device and by Gemini, then gently redirected. Gemini's own safety filters are also set to their strictest level (*"अरे, चलो कुछ मज़ेदार करते हैं!"*).
 - **One warm voice.** Shishupaal speaks with one Gemini voice in every language, so Hindi and English sound like the same friend. Each story part (reaction, story, question) is one voice request, streamed so he starts within about a second; the caption follows line by line. Saved stories keep the audio, so replays need no network. If the Gemini voice is slow or fails, the phone voice finishes the line, keeping to one language voice for the whole story ([public/js/tts.js](public/js/tts.js), [server/voice.js](server/voice.js)).
-- **If Gemini is slow or down,** Shishupaal says a "thinking" line, retries quietly, then says *"शिशुपाल थोड़ा थक गया"* and tries again when the child taps.
+- **If Gemini is slow or down,** Shishupaal shows his thinking face (no filler lines), retries quietly, then says *"शिशुपाल थोड़ा थक गया"* and tries again when the child taps.
+
+## Look and feel
+
+A bright picture book on matte paper: a soft sky with drifting clouds and hills, a fine paper grain over everything, and chunky buttons that squish when tapped. Each story scene is a painted backdrop for one of 15 places with the story's characters standing in it, drawn from a set of 41 original flat illustrations (animals, children, grandparents, a friendly dragon, a robot, the sun and moon, vehicles…). Gemini picks the characters for each part; anything not in the set is shown as the closest look-alike. Screens and cards pop in, the mic shows dancing bars while it listens, and characters float around Shishupaal on the home screen. All motion stops if the phone asks for reduced motion.
 
 ## Files
 
@@ -81,6 +89,8 @@ public/js/app.js   screens and the story session
 public/js/asr.js   speech recognition, silence rules, mic sharing
 public/js/mic.js   noise floor, level meter, child-voice recording
 public/js/tts.js   plays Shishupaal's voice (Gemini stream, phone voice fallback)
+public/js/cast.js  the 41 illustrated story characters (ids match CAST in server/story.js)
+public/js/scene.js the painted backdrop for each place, and where the characters stand
 public/js/mascot.js  Shishupaal the golden retriever: eyes follow taps, boop, entrances, idle fidgets
                    (his look is in index.html, his state animations in css/app.css)
 ```
