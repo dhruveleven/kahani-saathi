@@ -2,7 +2,8 @@ import { line, choicesLine, LINES, looksUnsafe, guessLang } from './i18n.js';
 import { listen, speechSupported } from './asr.js';
 import { speakLines, playVoice, stopSpeaking, initVoices, setAgeBand, hasVoiceFor, setVoiceLang, setCloudVoice } from './tts.js';
 import { unlockAudio } from './mic.js';
-import { renderScene, placeColors } from './scene.js';
+import { renderScene, placeColors, backdropSvg } from './scene.js';
+import { castSvg } from './cast.js';
 import { mountMascots, setMood, enter, perk } from './mascot.js';
 import { saveStory, listStories, deleteStory, getStory, getSettings, setSettings } from './store.js';
 
@@ -11,9 +12,9 @@ const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 // An icon from the SVG sprite in index.html.
 const icon = (name, cls = '') => `<svg class="icon${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-const TOTAL_PARTS = 4; // start + 2 continues + ending  => 3 answer turns inside the story
+const TOTAL_PARTS = 5; // start + 3 continues + ending  => 4 answer turns inside the story
 const VOCAB_PART = 2;
-const INTRO_SCENE = { place: 'night', emojis: ['🐶', '📖', '✨'], mood: 'happy' }; // before the story starts
+const INTRO_SCENE = { place: 'night', cast: ['star'], mood: 'happy' }; // before the story starts
 
 const app = {
   settings: getSettings(),
@@ -35,6 +36,8 @@ async function boot() {
   initVoices().then(() => { if (app.screen === 'setup') renderStatus(); });
   $$('input[name=lang]').forEach((r) => r.addEventListener('change', renderStatus));
 
+  bouncyTitles();
+  mountFriends();
   wireSetup();
   wireHome();
   wireStory();
@@ -53,6 +56,7 @@ function show(name) {
   cancelRunning();
   app.screen = name;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
+  replayPops($(`#screen-${name}`));
   enter($(`#screen-${name}`));
   if (name === 'setup') fillSetup();
   if (name === 'library') renderLibrary();
@@ -95,19 +99,57 @@ function fillSetup() {
   renderStatus();
 }
 
+// Only problems a parent has to fix are shown; when everything works, nothing is.
 function renderStatus() {
   const storyOk = app.config.story === 'gemini' || app.config.story === 'remote';
   const secure = Boolean(window.isSecureContext && navigator.mediaDevices);
-  const rows = [
-    ['Speech recognition', speechSupported ? '✓ Chrome speech' : '⚠ Open this page in Chrome', speechSupported],
-    ['Story writer', storyOk ? '✓ Gemini' : '⚠ Not connected (see README)', storyOk],
-    ['Microphone', secure ? '✓ Available' : '⚠ Needs https or localhost', secure],
-  ];
   const lang = $('input[name=lang]:checked')?.value || 'hi';
-  if (!hasVoiceFor(lang)) rows.push(['Voice', `⚠ No ${lang}-IN voice found on this device; install Google TTS voice data`, false]);
-  $('#engine-status').innerHTML = rows
-    .map(([k, v, ok]) => `<div><span>${k}</span><span class="${ok ? 'ok' : 'warn'}">${v}</span></div>`)
-    .join('');
+  const problems = [
+    !speechSupported && 'Please open Kahani Saathi in Google Chrome.',
+    !secure && 'The microphone needs an https:// link.',
+    !storyOk && 'Stories are not connected right now. Please try again later.',
+    !app.config.voice && !hasVoiceFor(lang) && `No ${lang === 'hi' ? 'Hindi' : 'English'} voice on this phone: install Google speech voices in Settings.`,
+  ].filter(Boolean);
+  const box = $('#engine-status');
+  box.hidden = !problems.length;
+  box.innerHTML = problems.map((p) => `<div>${p}</div>`).join('');
+}
+
+// ---------------------------------------------------------------- playful bits
+// Titles: each letter its own colour, bobbing in a wave.
+function bouncyTitles() {
+  const colors = ['#ff7a59', '#ffb627', '#4fb3e8', '#5cbf63', '#a77bf0'];
+  $$('.title').forEach((h) => {
+    let n = 0;
+    h.innerHTML = [...h.textContent].map((ch) => ch === ' '
+      ? '<span class="sp"> </span>'
+      : `<span aria-hidden="true" style="--i:${n};color:${colors[n++ % colors.length]}">${ch}</span>`).join('');
+  });
+}
+
+// Story friends float around Shishupaal on the home screen; a tap makes one flip.
+function mountFriends() {
+  const box = $('#home-friends');
+  ['butterfly', 'star', 'bird', 'rocket', 'elephant', 'flower'].forEach((id, i) => {
+    const f = document.createElement('span');
+    f.className = `friend f${i}`;
+    f.innerHTML = castSvg(id);
+    f.addEventListener('pointerdown', () => {
+      f.classList.remove('flip');
+      void f.offsetWidth;
+      f.classList.add('flip');
+    });
+    box.appendChild(f);
+  });
+}
+
+// Pieces marked .pop bounce in, one after another, each time their screen opens.
+function replayPops(screen) {
+  $$('.pop', screen).forEach((el) => {
+    el.classList.remove('popping');
+    void el.offsetWidth;
+    el.classList.add('popping');
+  });
 }
 
 // ---------------------------------------------------------------- home
@@ -181,10 +223,10 @@ const sleep = (ms, signal) => new Promise((r) => {
 function confetti() {
   const box = $('#confetti');
   const bits = ['star', 'sparkle', 'heart', 'star', 'sparkle'];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 40; i++) {
     const s = document.createElement('span');
     s.innerHTML = icon(bits[i % bits.length]);
-    s.style.color = ['#ffca28', '#ff7043', '#ec407a', '#42a5f5', '#66bb6a', '#ab47bc'][i % 6];
+    s.style.color = ['#ffb627', '#ff7a59', '#ff8fb1', '#4fb3e8', '#5cbf63', '#a77bf0'][i % 6];
     s.style.left = Math.random() * 100 + '%';
     s.style.animationDuration = 2 + Math.random() * 2 + 's';
     s.style.animationDelay = Math.random() * 0.8 + 's';
@@ -313,7 +355,7 @@ async function runStory() {
     createdAt: Date.now(),
     childName: st.name,
     lang: s.replyLang,
-    cover: s.segments.find((x) => x.scene !== INTRO_SCENE && x.scene?.emojis?.[0])?.scene.emojis[0] || '📖',
+    cover: s.segments.find((x) => x.scene !== INTRO_SCENE && x.scene?.cast?.[0])?.scene.cast[0] || 'star',
     place: s.segments.find((x) => x.scene && x.scene !== INTRO_SCENE)?.scene.place || 'jungle',
     segments: s.segments,
   };
@@ -464,11 +506,15 @@ async function renderLibrary() {
   for (const st of stories) {
     const [c1, c2] = placeColors[st.place] || placeColors.jungle;
     const card = document.createElement('div');
-    card.className = 'story-card';
-    card.style.background = `linear-gradient(160deg, ${c1}, ${c2})`;
+    card.className = 'story-card popping';
+    card.style.setProperty('--d', grid.children.length);
+    card.style.setProperty('--tilt', `${(grid.children.length % 2 ? 1 : -1) * (1 + (grid.children.length % 3) * 0.6)}deg`);
+    card.style.setProperty('--c1', c1);
+    card.style.setProperty('--c2', c2);
     const date = new Date(st.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    card.innerHTML = `<button class="del" aria-label="Delete story">${icon('trash')}</button><div class="cover"></div><div class="title"></div><div class="date"></div><button class="play-btn" aria-label="Play">${icon('play')}</button>`;
-    $('.cover', card).textContent = st.cover || '📖';
+    card.innerHTML = `<button class="del" aria-label="Delete story">${icon('trash')}</button><div class="cover">${backdropSvg(st.place)}</div><div class="title"></div><div class="date"></div><button class="play-btn" aria-label="Play">${icon('play')}</button>`;
+    const art = castSvg(st.cover); // stories saved before the cast have an emoji cover
+    $('.cover', card).insertAdjacentHTML('beforeend', art || `<span class="emoji">${st.cover || '📖'}</span>`);
     $('.title', card).textContent = st.title;
     $('.date', card).textContent = `${st.childName} · ${date}`;
     $('.play-btn', card).addEventListener('click', () => openPlayer(st));

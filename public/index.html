@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#ffb74d">
+  <meta name="theme-color" content="#f3ede1">
   <title>Kahani Saathi</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -31,13 +31,17 @@
   <symbol id="i-arrow" viewBox="0 0 48 48"><path d="M8 24h29M28 14l10 10-10 10" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-book" viewBox="0 0 48 48"><path fill="currentColor" d="M24 12.5C18.5 8.3 11.5 7.4 5.5 8.3a1.5 1.5 0 0 0-1.3 1.5v27a1.5 1.5 0 0 0 1.7 1.5c6-.8 12.6.2 18.1 4.2 5.5-4 12.1-5 18.1-4.2a1.5 1.5 0 0 0 1.7-1.5v-27a1.5 1.5 0 0 0-1.3-1.5c-6-.9-13 0-18.5 4.2Z"/><path d="M24 13v28" stroke="var(--i2,#fff)" stroke-width="2.6"/></symbol>
 </svg>
+<div class="sky" aria-hidden="true">
+  <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="cloud c4"></i>
+  <svg class="hills" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 70 Q60 30 130 62 T260 56 T400 48 V120 H0 Z" fill="#a9d98b"/><path d="M0 92 Q90 60 190 88 T400 80 V120 H0 Z" fill="#8bcb74"/></svg>
+</div>
 <main id="app">
 
   <!-- 1. SETUP (parent, one time) -->
   <section id="screen-setup" class="screen" aria-label="Parent setup">
-    <div class="setup-card">
+    <div class="setup-card pop">
       <div class="setup-shishupaal shishupaal-slot"></div>
-      <h1>Kahani Saathi</h1>
+      <h1 class="title" aria-label="Kahani Saathi">Kahani Saathi</h1>
       <p class="sub">Parent setup · one time</p>
       <form id="setup-form" autocomplete="off">
         <label class="field">
@@ -69,11 +73,12 @@
   <section id="screen-home" class="screen" aria-label="Home">
     <button id="btn-parent" class="corner left hold" aria-label="Parent settings (press and hold)"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg><i class="hold-ring"></i></button>
     <button id="btn-library" class="corner right" aria-label="My stories"><svg class="icon" aria-hidden="true"><use href="#i-books"/></svg></button>
-    <div class="home-stage">
-      <div class="sparkles" aria-hidden="true"><svg class="icon sp-paw" aria-hidden="true"><use href="#i-paw"/></svg><svg class="icon sp-sparkle" aria-hidden="true"><use href="#i-sparkle"/></svg><svg class="icon sp-bone" aria-hidden="true"><use href="#i-bone"/></svg><svg class="icon sp-star" aria-hidden="true"><use href="#i-star"/></svg></div>
+    <h1 class="title home-title pop" style="--d:1" aria-label="Kahani Saathi">Kahani Saathi</h1>
+    <div class="home-stage pop" style="--d:2">
+      <div id="home-friends" class="friends" aria-hidden="true"></div>
       <div class="home-shishupaal shishupaal-slot"></div>
     </div>
-    <button id="btn-start" class="mic mic-huge turn" aria-label="Start a story">
+    <button id="btn-start" class="mic mic-huge turn pop" style="--d:3" aria-label="Start a story">
       <i class="ring"></i>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a.9.9 0 1 0-1.8 0 4.2 4.2 0 0 1-8.4 0 .9.9 0 1 0-1.8 0 6 6 0 0 0 5.1 5.93V20H8.7a.9.9 0 1 0 0 1.8h6.6a.9.9 0 1 0 0-1.8h-2.4v-2.57A6 6 0 0 0 18 11.5Z"/></svg>
     </button>
@@ -82,7 +87,7 @@
   <!-- 3. STORY -->
   <section id="screen-story" class="screen" aria-label="Story">
     <button class="corner left btn-home" aria-label="Home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
-    <div id="scene" class="scene" aria-hidden="true"></div>
+    <div id="scene" class="scene pop" style="--d:1" aria-hidden="true"></div>
     <div class="stage">
       <div class="story-shishupaal shishupaal-slot"></div>
       <div id="caption" class="caption" aria-live="polite"></div>
@@ -92,6 +97,7 @@
         <i class="ring"></i>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a.9.9 0 1 0-1.8 0 4.2 4.2 0 0 1-8.4 0 .9.9 0 1 0-1.8 0 6 6 0 0 0 5.1 5.93V20H8.7a.9.9 0 1 0 0 1.8h6.6a.9.9 0 1 0 0-1.8h-2.4v-2.57A6 6 0 0 0 18 11.5Z"/></svg>
         <span class="dots" aria-hidden="true"><b></b><b></b><b></b></span>
+        <span class="bars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
       </button>
       <div id="done-controls" class="done-controls" hidden>
         <button id="btn-replay-new" class="round-btn play" aria-label="Play the story"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -104,7 +110,7 @@
   <!-- 4. MY STORIES -->
   <section id="screen-library" class="screen" aria-label="My stories">
     <button class="corner left btn-home" aria-label="Home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
-    <div class="library-head"><div class="lib-shishupaal shishupaal-slot"></div><span class="lib-icon"><svg class="icon" aria-hidden="true"><use href="#i-books"/></svg></span></div>
+    <div class="library-head pop"><div class="lib-shishupaal shishupaal-slot"></div><span class="lib-icon"><svg class="icon" aria-hidden="true"><use href="#i-books"/></svg></span></div>
     <div id="story-grid" class="story-grid"></div>
     <div id="library-empty" class="library-empty" hidden>
       <div class="empty-shishupaal shishupaal-slot"></div>
@@ -115,7 +121,7 @@
   <!-- Replay -->
   <section id="screen-player" class="screen" aria-label="Story replay">
     <button class="corner left" id="btn-player-back" aria-label="Back to my stories"><svg class="icon" aria-hidden="true"><use href="#i-books"/></svg></button>
-    <div id="player-scene" class="scene" aria-hidden="true"></div>
+    <div id="player-scene" class="scene pop" style="--d:1" aria-hidden="true"></div>
     <div class="stage">
       <div class="player-shishupaal shishupaal-slot"></div>
       <div id="player-caption" class="caption" aria-live="polite"></div>
