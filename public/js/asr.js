@@ -12,6 +12,12 @@ export const LISTEN = {
 const getSR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const speechSupported = Boolean(getSR());
 
+// iPhone/iPad Safari: dictation must own the mic. Opening it ourselves too (noise check,
+// recording) makes iOS suspend our audio and stop recognising after a turn or two.
+export const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const MIC_OPEN_MS = 2500; // never wait longer than this for our own mic
+const MAX_RESTARTS = 12;  // per turn; Android ends at every pause, iOS sometimes ends at once
+
 // Some phones cannot share the mic between recognition and recording. We try recording
 // the child's voice; if recognition fails because of it, we stop recording for good.
 const SHARE_KEY = 'kahani-share-mic';
@@ -33,12 +39,20 @@ function disableSharing() {
 export async function listen({ lang, onLevel, signal, abortIfNoisy = false }) {
   if (!getSR()) return { text: '', confidence: null, noisy: false, audio: null, error: 'unsupported' };
 
+  // iOS: recognition only, started straight from the tap.
+  if (isIOS) return recognise({ lang, onLevel, signal, noisy: false, mic: null }).then((r) => ({ ...r, noisy: false, audio: null }));
+
   // 1. measure the room (needs the mic briefly even when we can't keep it open)
   let mic = null;
   try {
-    mic = await openMic();
+    mic = await Promise.race([
+      openMic(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('mic timeout')), MIC_OPEN_MS)),
+    ]);
   } catch (err) {
-    return { text: '', confidence: null, noisy: false, audio: null, error: err?.name === 'NotAllowedError' ? 'denied' : 'mic' };
+    if (err?.name === 'NotAllowedError') return { text: '', confidence: null, noisy: false, audio: null, error: 'denied' };
+    console.warn('[mic] could not open the mic ourselves; listening without the noise check:', err?.message);
+    return recognise({ lang, onLevel, signal, noisy: false, mic: null }).then((r) => ({ ...r, noisy: false, audio: null }));
   }
   const noisy = mic.noisy;
   if (noisy && abortIfNoisy) {
@@ -74,6 +88,8 @@ function recognise({ lang, onLevel, signal, noisy, mic }) {
     let done = false;
     let rec = null;
     let error = null;
+    let restarts = 0;
+    let startedAt = 0;
     const started = performance.now();
 
     const addFinal = (t) => {
@@ -126,8 +142,12 @@ function recognise({ lang, onLevel, signal, noisy, mic }) {
       rec.onend = () => {
         if (done) return;
         if (interim) { addFinal(interim); interim = ''; }
-        setTimeout(() => { if (!done) { try { start(); } catch { finish(); } } }, 60);
+        // Never hammer the recognizer: a capped number of restarts, slower if it ended at once.
+        if (++restarts > MAX_RESTARTS) { finish(); return; }
+        const quick = performance.now() - startedAt < 500;
+        setTimeout(() => { if (!done) { try { start(); } catch { finish(); } } }, quick ? 400 : 80);
       };
+      startedAt = performance.now();
       rec.start();
     };
 

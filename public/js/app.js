@@ -207,7 +207,7 @@ function check(signal) { if (signal.aborted) throw abortError(); }
 function waitForTap(signal) {
   return new Promise((resolve, reject) => {
     const mic = $('#btn-mic');
-    const onTap = () => { cleanup(); resolve(); };
+    const onTap = () => { unlockAudio().catch(() => {}); cleanup(); resolve(); }; // a tap is our chance to wake audio (iOS)
     const onAbort = () => { cleanup(); reject(abortError()); };
     const cleanup = () => { mic.removeEventListener('click', onTap); signal.removeEventListener('abort', onAbort); };
     mic.addEventListener('click', onTap);

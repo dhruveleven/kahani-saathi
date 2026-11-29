@@ -14,7 +14,8 @@ let ctx = null;
 /** Must be called from a user gesture the first time (autoplay policy). */
 export async function unlockAudio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') await ctx.resume();
+  // iOS leaves the context 'interrupted' after dictation; resume() can then hang until a tap.
+  if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1000))]);
   return ctx;
 }
 
@@ -26,6 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export async function openMic() {
   await unlockAudio();
+  if (ctx.state !== 'running') throw new Error(`audio ${ctx.state}`); // iOS 'interrupted': don't hang
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
