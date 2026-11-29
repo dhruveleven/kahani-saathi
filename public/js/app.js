@@ -303,9 +303,8 @@ async function runStory() {
   await say(s.lastQuestion);
   await childTurn(s, say, signal, { choices: [], optional: true });
   setShishupaal('happy');
-  await say(line(s.replyLang, 'favReact'));
   confetti();
-  await say(line(s.replyLang, 'credit', { name: st.name }));
+  await sayLines([line(s.replyLang, 'favReact'), line(s.replyLang, 'credit', { name: st.name })]);
   setShishupaal('happy');
 
   const story = {
@@ -390,7 +389,7 @@ async function childTurn(s, say, signal, { choices = [], optional = false }) {
     if (meaningful && !lowConfidence) {
       caption($('#caption'), text, 'child');
       s.segments.push({ who: 'child', text, audio: r.audio || null });
-      await sleep(600, signal);
+      await sleep(150, signal);
       return { text };
     }
 
@@ -425,20 +424,17 @@ async function requestPart(req, signal) {
   return out;
 }
 
-/** Get the next story part from Gemini, with a spoken filler while waiting. Retries; never gives up. */
+/** Get the next story part from Gemini (Shishupaal looks thoughtful, silently). Retries; never gives up. */
 async function fetchPart(req, s, say, signal) {
   for (let attempt = 1; ; attempt++) {
     setMic('busy');
     setShishupaal('thinking');
-    const filler = say(line(s.replyLang, 'thinking'), s.replyLang, { record: false }).then(() => setShishupaal('thinking'), () => {});
     try {
-      const out = await requestPart(req, signal);
-      await filler;
-      return out;
+      return await requestPart(req, signal);
     } catch (err) {
       if (signal.aborted) throw abortError();
       console.warn(`[story] attempt ${attempt} failed`, err);
-      await filler;
+      setShishupaal('thinking');
       if (attempt % 2 === 1) { await sleep(1200, signal); continue; } // quiet retry first
       // Still failing: Shishupaal takes a breath and waits for a tap to try again.
       await say(line(s.replyLang, 'oops'), s.replyLang, { record: false });

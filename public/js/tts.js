@@ -108,6 +108,24 @@ function toFloat(int16) {
   return f;
 }
 
+// Gemini leaves long silences between sentences. Keep each pause to at most MAX_PAUSE, and
+// drop the silence before the first word so Shishupaal starts talking sooner.
+const MAX_PAUSE = Math.round(RATE * 0.25);
+const QUIET = 500; // |sample| under this (of 32768) counts as silence
+function pauseTrimmer() {
+  let run = MAX_PAUSE; // starts "already paused": leading silence is dropped
+  return (int16) => {
+    const out = new Int16Array(int16.length);
+    let n = 0;
+    for (let i = 0; i < int16.length; i++) {
+      const v = int16[i];
+      if (v > -QUIET && v < QUIET) { if (++run > MAX_PAUSE) continue; } else run = 0;
+      out[n++] = v;
+    }
+    return n === int16.length ? int16 : out.slice(0, n);
+  };
+}
+
 /** Lines start at their share of the characters: speech runs at a near-steady pace. */
 function lineStarts(lines) {
   const total = lines.reduce((n, l) => n + l.length, 0) || 1;
@@ -134,6 +152,7 @@ async function cloudSpeak(lines, signal, onLine) {
   let streamDone = false;
   let reached = -1;
   const chunks = [];
+  const trim = pauseTrimmer();
   const mine = new Set();
   const silence = () => { for (const s of mine) { try { s.stop(); } catch {} } };
   signal.addEventListener('abort', silence, { once: true });
@@ -196,7 +215,8 @@ async function cloudSpeak(lines, signal, onLine) {
           let bytes = value;
           if (odd) { bytes = new Uint8Array(odd.length + value.length); bytes.set(odd); bytes.set(value, odd.length); odd = null; }
           if (bytes.length % 2) { odd = bytes.slice(-1); bytes = bytes.subarray(0, bytes.length - 1); }
-          const int16 = new Int16Array(bytes.slice().buffer); // little-endian, like every phone
+          const int16 = trim(new Int16Array(bytes.slice().buffer)); // little-endian, like every phone
+          if (!int16.length) continue;
           chunks.push(int16);
           speaking = true;
           schedule(int16);
