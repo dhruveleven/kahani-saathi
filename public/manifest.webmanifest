@@ -1,0 +1,10 @@
+{
+  "name": "Kahani Saathi",
+  "short_name": "Kahani",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff6e5",
+  "theme_color": "#ffb74d",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

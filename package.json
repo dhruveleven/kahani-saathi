@@ -1,0 +1,17 @@
+{
+  "name": "kahani-saathi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voice-first co-storytelling for young Indian children. Speech by the browser, stories by Google Gemini.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "dev": "node --watch --env-file-if-exists=.env server/server.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1"
+  }
+}

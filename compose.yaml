@@ -1,0 +1,20 @@
+# `docker compose up` starts Kahani Saathi at http://localhost:3000. No keys are needed to start.
+# Optional settings are read from a .env file next to this one, if it exists (see .env.example).
+services:
+  app:
+    build: .
+    image: kahani-saathi
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_THINKING: ${GEMINI_THINKING:-LOW}
+      STORY_SERVER_URL: ${STORY_SERVER_URL:-}
+      RATE_PER_IP_10MIN: ${RATE_PER_IP_10MIN:-40}
+      RATE_PER_DAY: ${RATE_PER_DAY:-3000}
+      TTS_VOICE: ${TTS_VOICE:-Sulafat}
+      TTS_MODEL: ${TTS_MODEL:-gemini-3.8-flash-lite-tts}
+      VOICE_PER_IP_10MIN: ${VOICE_PER_IP_10MIN:-120}
+      VOICE_PER_DAY: ${VOICE_PER_DAY:-9000}
+    restart: unless-stopped
